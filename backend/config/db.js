@@ -1,20 +1,18 @@
 const mongoose = require('mongoose');
-const dns = require('dns');
 
-// Force Google DNS to resolve Atlas SRV records (fixes restrictive network DNS)
-dns.setDefaultResultOrder('ipv4first');
-dns.setServers(['8.8.8.8', '8.8.4.4', '1.1.1.1']);
+let isConnected = false;
 
 const connectDB = async () => {
+  if (isConnected) return;
   try {
-    const conn = await mongoose.connect(process.env.MONGO_URI, {
-      family: 4,
-    });
+    const conn = await mongoose.connect(process.env.MONGO_URI);
+    isConnected = conn.connections[0].readyState === 1;
     console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
   } catch (error) {
     console.error(`❌ MongoDB Connection Error: ${error.message}`);
-    process.exit(1);
+    throw error;
   }
 };
 
 module.exports = connectDB;
+
