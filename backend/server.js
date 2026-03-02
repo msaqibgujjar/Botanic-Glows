@@ -4,6 +4,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const mongoSanitize = require('express-mongo-sanitize');
+const cookieParser = require('cookie-parser');
 const path = require('path');
 const fs = require('fs');
 
@@ -24,7 +25,13 @@ app.use(helmet());
 app.use(mongoSanitize());
 app.use(cors({
     origin: function (origin, callback) {
-        if (!origin || /^http:\/\/localhost:\d+$/.test(origin) || origin === process.env.FRONTEND_URL) {
+        // Allow requests with no origin (mobile apps, Postman, etc.)
+        if (!origin) return callback(null, true);
+        // Allow localhost (dev), Vercel domains, and configured FRONTEND_URL
+        const allowed = /^http:\/\/localhost:\d+$/.test(origin)
+            || /\.vercel\.app$/.test(origin)
+            || origin === process.env.FRONTEND_URL;
+        if (allowed) {
             callback(null, true);
         } else {
             callback(new Error('Not allowed by CORS'));
@@ -33,9 +40,10 @@ app.use(cors({
     credentials: true,
 }));
 
-// ─── Body Parsers ────────────────────────────────────────
+// ─── Body Parsers & Cookies ─────────────────────────────
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(cookieParser());
 
 // ─── Logging ─────────────────────────────────────────────
 if (process.env.NODE_ENV === 'development') {
@@ -53,14 +61,22 @@ if (!fs.existsSync(uploadsDir)) {
 app.use('/uploads', express.static(uploadsDir));
 
 // ─── API Routes ──────────────────────────────────────────
+// Admin routes
 app.use('/api/admin/auth', require('./routes/authRoutes'));
 app.use('/api/admin/dashboard', require('./routes/dashboardRoutes'));
 app.use('/api/admin/products', require('./routes/productRoutes'));
 app.use('/api/admin/orders', require('./routes/orderRoutes'));
 app.use('/api/admin/customers', require('./routes/customerRoutes'));
 app.use('/api/admin/content', require('./routes/contentRoutes'));
-app.use('/api/payments', require('./routes/paymentRoutes'));
 app.use('/api/admin/shipping', require('./routes/shippingRoutes'));
+
+// User (customer) routes
+app.use('/api/user/auth', require('./routes/userAuthRoutes'));
+app.use('/api/user/cart', require('./routes/userCartRoutes'));
+app.use('/api/user/orders', require('./routes/userOrderRoutes'));
+
+// Payment & Public routes
+app.use('/api/payments', require('./routes/paymentRoutes'));
 app.use('/api/public', require('./routes/publicRoutes'));
 
 // ─── Health Check ────────────────────────────────────────

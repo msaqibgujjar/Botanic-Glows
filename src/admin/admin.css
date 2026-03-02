@@ -852,6 +852,157 @@
     display: none;
 }
 
+/* ─── Admin Management: Role Badges ───────────────────── */
+.admin-role-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.65rem;
+    border-radius: 100px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: #e8f5e9;
+    color: #27ae60;
+    white-space: nowrap;
+}
+
+.admin-role-badge.super-admin {
+    background: linear-gradient(135deg, #fff8e1, #ffe082);
+    color: #e65100;
+}
+
+.admin-role-badge.staff {
+    background: #e3f2fd;
+    color: #1565c0;
+}
+
+/* ─── Admin Management: Permission Badges ─────────────── */
+.admin-permission-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+.admin-perm-badge {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 500;
+    background: var(--admin-accent);
+    color: var(--admin-primary-dark);
+    white-space: nowrap;
+}
+
+/* ─── Admin Management: Permission Grids ──────────────── */
+.admin-permissions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 0.5rem;
+}
+
+.admin-permissions-grid-compact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.admin-permission-check,
+.admin-permission-check-sm {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+    font-size: 0.85rem;
+    padding: 0.35rem 0.5rem;
+    border-radius: 6px;
+    transition: background var(--admin-transition);
+}
+
+.admin-permission-check:hover,
+.admin-permission-check-sm:hover {
+    background: var(--admin-accent);
+}
+
+.admin-permission-check-sm {
+    font-size: 0.75rem;
+    padding: 0.2rem 0.4rem;
+}
+
+.admin-permission-check input,
+.admin-permission-check-sm input {
+    accent-color: var(--admin-primary);
+    cursor: pointer;
+}
+
+/* ─── Admin Management: Status Dot ────────────────────── */
+.admin-status-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.admin-status-dot::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.admin-status-dot.active::before {
+    background: var(--admin-success);
+    box-shadow: 0 0 0 3px rgba(39, 174, 96, 0.15);
+}
+
+.admin-status-dot.inactive::before {
+    background: var(--admin-danger);
+    box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.15);
+}
+
+/* ─── Admin Management: Icon Buttons ──────────────────── */
+.admin-btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1px solid var(--admin-border);
+    background: var(--admin-surface);
+    color: var(--admin-text-muted);
+    cursor: pointer;
+    transition: all var(--admin-transition);
+}
+
+.admin-btn-icon:hover {
+    border-color: var(--admin-primary);
+    color: var(--admin-primary);
+    background: var(--admin-accent);
+}
+
+.admin-btn-icon.save {
+    border-color: var(--admin-success);
+    color: var(--admin-success);
+}
+
+.admin-btn-icon.save:hover {
+    background: #e8f5e9;
+}
+
+.admin-btn-icon.danger:hover {
+    border-color: var(--admin-danger);
+    color: var(--admin-danger);
+    background: #fef2f2;
+}
+
+.admin-alert-danger {
+    background: #fef2f2;
+    color: var(--admin-danger);
+    border: 1px solid #fecaca;
+}
+
 /* ─── Responsive ───────────────────────────────────────── */
 @media (max-width: 900px) {
     .admin-sidebar {

@@ -1,5 +1,5 @@
 // ─── API Configuration ────────────────────────────────────
-const API_BASE = 'http://localhost:5000/api';
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const getToken = () => localStorage.getItem('bg_admin_token');
 
@@ -59,16 +59,51 @@ export async function changeAdminPassword(currentPassword, newPassword) {
     }
 }
 
-export async function addAdminUser(name, email, password, role = 'Admin') {
+export async function addAdminUser(name, email, password, role = 'Admin', permissions = []) {
     try {
         const data = await api('/admin/auth/register', {
             method: 'POST',
-            body: JSON.stringify({ name, email, password, role }),
+            body: JSON.stringify({ name, email, password, role, permissions: permissions.length ? permissions : undefined }),
         });
         return data.success ? data.admin : null;
     } catch (error) {
         console.error('Add admin error:', error.message);
-        return null;
+        throw error;
+    }
+}
+
+export async function listAdmins() {
+    try {
+        const data = await api('/admin/auth/admins');
+        return data.data || [];
+    } catch (error) {
+        console.error('List admins error:', error.message);
+        return [];
+    }
+}
+
+export async function updateAdminUser(id, updates) {
+    try {
+        const data = await api(`/admin/auth/admins/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify(updates),
+        });
+        return data.success ? data.data : null;
+    } catch (error) {
+        console.error('Update admin error:', error.message);
+        throw error;
+    }
+}
+
+export async function removeAdminUser(id) {
+    try {
+        const data = await api(`/admin/auth/admins/${id}`, {
+            method: 'DELETE',
+        });
+        return data.success;
+    } catch (error) {
+        console.error('Delete admin error:', error.message);
+        throw error;
     }
 }
 

@@ -27,6 +27,11 @@ const adminSchema = new mongoose.Schema({
         enum: ['SuperAdmin', 'Admin', 'Staff'],
         default: 'Admin',
     },
+    permissions: {
+        type: [String],
+        enum: ['products', 'orders', 'customers', 'content', 'payments', 'settings'],
+        default: ['products', 'orders', 'customers', 'content', 'payments', 'settings'],
+    },
     isActive: {
         type: Boolean,
         default: true,

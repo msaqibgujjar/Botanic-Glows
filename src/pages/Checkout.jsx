@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useCart } from '../context/CartContext';
+import { useUserAuth } from '../context/UserAuthContext';
 import Button from '../components/ui/Button';
-import { Link } from 'react-router-dom';
-import { CreditCard, Banknote, Smartphone } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { CreditCard, Banknote, Smartphone, LogIn } from 'lucide-react';
 import { fetchShippingCities, fetchShippingRate } from '../services/api';
+import { placeOrder as placeOrderApi } from '../services/userApi';
 
 const paymentMethods = [
     { id: 'cod', label: 'Cash on Delivery', icon: Banknote, desc: 'Pay when your order arrives' },
@@ -14,8 +16,13 @@ const paymentMethods = [
 
 const Checkout = () => {
     const { cartItems, cartTotal, clearCart } = useCart();
+    const { user, isAuthenticated } = useUserAuth();
+    const navigate = useNavigate();
     const [step, setStep] = useState(1);
     const [selectedPayment, setSelectedPayment] = useState('cod');
+    const [orderError, setOrderError] = useState('');
+    const [placing, setPlacing] = useState(false);
+    const [placedOrderId, setPlacedOrderId] = useState('');
     const [phone, setPhone] = useState('');
 
     // Province/City
@@ -48,6 +55,20 @@ const Checkout = () => {
     const finalShipping = shippingRate || 0;
     const orderTotal = cartTotal + finalShipping;
 
+    // Require login
+    if (!isAuthenticated) {
+        return (
+            <div className="container" style={{ padding: '8rem 0', textAlign: 'center' }}>
+                <div style={{ maxWidth: 450, margin: '0 auto', background: '#fff', padding: '3rem', borderRadius: 16, border: '1px solid rgba(0,0,0,0.06)' }}>
+                    <LogIn size={40} style={{ color: 'var(--color-primary-dark)', marginBottom: '1rem' }} />
+                    <h2 style={{ marginBottom: '0.75rem' }}>Login Required</h2>
+                    <p style={{ color: '#666', marginBottom: '1.5rem' }}>Please log in to proceed with checkout.</p>
+                    <Link to="/login" state={{ from: '/checkout' }}><Button variant="primary">Login to Continue</Button></Link>
+                </div>
+            </div>
+        );
+    }
+
     if (cartItems.length === 0 && step !== 3) {
         return (
             <div className="container" style={{ padding: '8rem 0', textAlign: 'center' }}>
@@ -57,14 +78,42 @@ const Checkout = () => {
         );
     }
 
-    const handlePlaceOrder = (e) => {
+    const handlePlaceOrder = async (e) => {
         e.preventDefault();
         if (!selectedProvince || !selectedCity) {
             alert('Please select your province and city');
             return;
         }
-        setStep(3);
-        clearCart();
+        setOrderError('');
+        setPlacing(true);
+
+        const paymentMap = { cod: 'CashOnDelivery', card: 'CreditCard', jazzcash: 'JazzCash', easypaisa: 'EasyPaisa' };
+        const form = e.target;
+        const streetInput = form.querySelector('input[placeholder="House no, Street, Area"]');
+
+        try {
+            const result = await placeOrderApi({
+                shippingAddress: {
+                    street: streetInput?.value || '',
+                    city: selectedCity,
+                    state: selectedProvince,
+                    zipCode: form.querySelector('input[placeholder="Optional"]')?.value || '',
+                    country: 'Pakistan',
+                },
+                paymentMethod: paymentMap[selectedPayment] || 'CashOnDelivery',
+            });
+
+            if (result.success) {
+                setPlacedOrderId(result.data?.orderId || '');
+                setStep(3);
+                clearCart();
+            } else {
+                setOrderError(result.message || 'Failed to place order');
+            }
+        } catch (err) {
+            setOrderError('Something went wrong. Please try again.');
+        }
+        setPlacing(false);
         window.scrollTo(0, 0);
     };
 
@@ -75,11 +124,14 @@ const Checkout = () => {
                 <div className="success-card">
                     <div className="success-icon">✓</div>
                     <h2>Thank You for Your Order!</h2>
-                    <p>Your order #BG{Math.floor(Math.random() * 10000)} has been placed successfully.</p>
+                    <p>Your order #{placedOrderId ? placedOrderId.slice(-8).toUpperCase() : 'BG' + Math.floor(Math.random() * 10000)} has been placed successfully.</p>
                     <p className="payment-confirm">Payment Method: <strong>{method?.label}</strong></p>
                     {selectedPayment === 'cod' && <p className="payment-note">Please keep the exact amount ready at the time of delivery.</p>}
                     {(selectedPayment === 'jazzcash' || selectedPayment === 'easypaisa') && <p className="payment-note">You will receive a payment request on your mobile shortly.</p>}
-                    <Link to="/"><Button variant="primary">Return Home</Button></Link>
+                    <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                        <Link to="/orders"><Button variant="primary">View My Orders</Button></Link>
+                        <Link to="/"><Button>Return Home</Button></Link>
+                    </div>
                 </div>
                 <style>{`
                     .success-container { padding: 8rem 0; display: flex; justify-content: center; }
@@ -104,7 +156,7 @@ const Checkout = () => {
                             <h3>Contact Information</h3>
                             <div className="form-group">
                                 <label>Email Address</label>
-                                <input type="email" required placeholder="you@example.com" />
+                                <input type="email" required placeholder="you@example.com" defaultValue={user?.email || ''} readOnly={!!user?.email} style={user?.email ? { background: '#f5f0e8', color: '#666' } : {}} />
                             </div>
                             <div className="form-group">
                                 <label>Phone Number</label>
@@ -218,8 +270,10 @@ const Checkout = () => {
                             </div>
                         )}
 
-                        <Button variant="primary" type="submit" fullWidth style={{ marginTop: '2rem' }}>
-                            {selectedPayment === 'cod' ? `Place Order — Rs. ${orderTotal.toFixed(0)}` : `Pay Rs. ${orderTotal.toFixed(0)}`}
+                        {orderError && <div style={{ background: '#fef2f2', color: '#b91c1c', padding: '0.75rem 1rem', borderRadius: 8, marginTop: '1rem', fontSize: '0.9rem', border: '1px solid #fecaca' }}>{orderError}</div>}
+
+                        <Button variant="primary" type="submit" fullWidth style={{ marginTop: '1rem' }} disabled={placing}>
+                            {placing ? 'Placing Order...' : selectedPayment === 'cod' ? `Place Order — Rs. ${orderTotal.toFixed(0)}` : `Pay Rs. ${orderTotal.toFixed(0)}`}
                         </Button>
                     </form>
                 </div>

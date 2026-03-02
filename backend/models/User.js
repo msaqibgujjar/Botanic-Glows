@@ -1,4 +1,14 @@
 const mongoose = require('mongoose');
+const bcrypt = require('bcrypt');
+
+const addressSchema = new mongoose.Schema({
+    label: { type: String, default: 'Home' },
+    street: String,
+    city: String,
+    state: String,
+    zipCode: String,
+    country: { type: String, default: 'Pakistan' },
+}, { _id: true });
 
 const userSchema = new mongoose.Schema({
     name: {
@@ -15,17 +25,25 @@ const userSchema = new mongoose.Schema({
         trim: true,
         match: [/^\S+@\S+\.\S+$/, 'Please enter a valid email'],
     },
+    password: {
+        type: String,
+        minlength: [6, 'Password must be at least 6 characters'],
+        select: false,
+    },
+    googleId: {
+        type: String,
+        sparse: true,
+    },
+    role: {
+        type: String,
+        enum: ['customer', 'admin'],
+        default: 'customer',
+    },
     phone: {
         type: String,
         trim: true,
     },
-    address: {
-        street: String,
-        city: String,
-        state: String,
-        zipCode: String,
-        country: { type: String, default: 'Pakistan' },
-    },
+    savedAddresses: [addressSchema],
     isBlocked: {
         type: Boolean,
         default: false,
@@ -38,8 +56,32 @@ const userSchema = new mongoose.Schema({
         type: Number,
         default: 0,
     },
+    lastLogin: {
+        type: Date,
+    },
 }, {
     timestamps: true,
+});
+
+// Hash password before saving
+userSchema.pre('save', async function (next) {
+    if (!this.isModified('password') || !this.password) return next();
+    this.password = await bcrypt.hash(this.password, 12);
+    next();
+});
+
+// Compare password method
+userSchema.methods.comparePassword = async function (candidatePassword) {
+    if (!this.password) return false;
+    return await bcrypt.compare(candidatePassword, this.password);
+};
+
+// Ensure either password or googleId exists
+userSchema.pre('validate', function (next) {
+    if (!this.password && !this.googleId) {
+        this.invalidate('password', 'Either password or Google ID is required');
+    }
+    next();
 });
 
 module.exports = mongoose.model('User', userSchema);

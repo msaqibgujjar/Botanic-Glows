@@ -1,5 +1,5 @@
 // ─── Public API helpers for the storefront ──────────────
-const API_BASE = 'http://localhost:5000/api/public';
+const API_BASE = `${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/public`;
 
 export async function fetchProducts(params = {}) {
     try {
