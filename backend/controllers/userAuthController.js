@@ -17,7 +17,7 @@ const sendTokenCookie = (res, token) => {
     res.cookie('userToken', token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
-        sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
         maxAge: 15 * 60 * 1000, // 15 minutes
     });
 };
@@ -183,7 +183,7 @@ exports.logout = async (req, res) => {
     res.cookie('userToken', '', {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
-        sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
         expires: new Date(0),
     });
     res.status(200).json({ success: true, message: 'Logged out successfully' });
